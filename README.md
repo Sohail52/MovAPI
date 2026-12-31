@@ -1,90 +1,91 @@
-under development. 
+# Movie API
 
-# Movie API 
+A Spring Boot REST API for movies, genres, users and personal watchlists. It reads popular, top-rated and upcoming movies from [TMDB](https://www.themoviedb.org/) and has a small React frontend. The project is still in progress.
 
-A comprehensive Spring Boot-based Movie API with user authentication, movie management, and watchlist functionality.
+## Features
 
-## 🚀 Features
+- Registration and login with JWT and BCrypt password hashing
+- Movies and genres: list, add, edit and delete, with paging and filters for title, genre, year and rating
+- Popular, top-rated and upcoming movies, reviews and cast from TMDB, cached in Redis for one hour
+- A personal watchlist for each user
+- Email subscriptions with a weekly digest of upcoming movies
+- Request validation and central error handling
 
-- **User Authentication & Authorization**: Secure user registration, login, and role-based access control
-- **Movie Management**: CRUD operations for movies with detailed information
-- **Watchlist System**: Users can create and manage their personal movie watchlists
-- **RESTful API**: Clean, well-structured REST endpoints
-- **Security**: JWT-based authentication with Spring Security
-- **Database**: JPA/Hibernate with MySQL/PostgreSQL support
-- **Validation**: Comprehensive input validation and error handling
+## Tech stack
 
-## 🛠️ Tech Stack
+- **Backend:** Java 21, Spring Boot 3.3, Spring Security, Spring Data JPA, OpenFeign, MapStruct
+- **Data:** PostgreSQL, Liquibase, Redis
+- **Frontend:** React, TypeScript, Vite
+- **Build:** Gradle
 
-- **Backend**: Java 17, Spring Boot 3.x
-- **Build Tool**: Gradle
-- **Database**: JPA/Hibernate
-- **Security**: Spring Security, JWT
-- **Validation**: Jakarta Validation
+## Run it locally
 
-## 📚 API Endpoints
+You need Java 21, PostgreSQL and Redis. Set these environment variables:
 
-### Authentication
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `POST /api/auth/logout` - User logout
+| Variable | Needed | Purpose |
+|---|---|---|
+| `JWT_SECRET_KEY` | Yes | Signs login tokens. Base64, at least 32 bytes. |
+| `TMDB_API_KEY` | For TMDB data | Your TMDB **API Read Access Token**, not the shorter API key |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | No | Default to `localhost`, `5432` and `postgres` |
+| `DB_USERNAME`, `DB_PASSWORD` | Usually | Your PostgreSQL login |
+| `REDIS_HOST`, `REDIS_PORT` | No | Default to `localhost` and `6379` |
+| `OUTLOOK_USERNAME`, `OUTLOOK_PASSWORD` | For email | The Outlook account that sends the digest |
 
-### Users
-- `GET /api/users/{id}` - Get user by ID
-- `PUT /api/users/password` - Change password
-- `DELETE /api/users/profile` - Delete own profile
-- `GET /api/users` - Get all users (Admin only)
-- `DELETE /api/users/{id}` - Delete user by ID (Admin only)
+Create a value for `JWT_SECRET_KEY` with:
 
-### Movies
-- `GET /api/movies` - Get all movies
-- `GET /api/movies/{id}` - Get movie by ID
-- `POST /api/movies` - Create new movie (Admin only)
-- `PUT /api/movies/{id}` - Update movie (Admin only)
-- `DELETE /api/movies/{id}` - Delete movie (Admin only)
-
-### Watchlist
-- `GET /api/watchlist` - Get user's watchlist
-- `POST /api/watchlist/{movieId}` - Add movie to watchlist
-- `DELETE /api/watchlist/{movieId}` - Remove movie from watchlist
-
-## 🔐 Security
-
-The application uses JWT-based authentication with the following security features:
-- Password encryption using BCrypt
-- Role-based access control (USER, ADMIN)
-- JWT token validation
-- Secure endpoints with proper authorization
-
-## 🗄️ Database Schema
-
-### Users Table
-- `id` - Primary key
-- `username` - Unique username
-- `email` - Unique email address
-- `password` - Encrypted password
-- `role` - User role (USER/ADMIN)
-- `created_at` - Account creation timestamp
-
-### Movies Table
-- `id` - Primary key
-- `title` - Movie title
-- `description` - Movie description
-- `release_year` - Release year
-- `genre` - Movie genre
-- `rating` - Movie rating
-- `created_at` - Record creation timestamp
-
-### Watchlist Table
-- `id` - Primary key
-- `user_id` - Foreign key to users table
-- `movie_id` - Foreign key to movies table
-- `added_at` - Addition timestamp
-
+```bash
+openssl rand -base64 32
 ```
 
+Then start the API on port 8080:
 
+```bash
+./gradlew bootRun
+```
 
-If you have any questions or need help, please open an issue on GitHub or contact me directly.
+And the frontend, in a second terminal:
 
----
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Never commit real keys. Keep them in environment variables.
+
+## Endpoints
+
+"Login" means the request needs an `Authorization: Bearer <token>` header. Swagger UI is at `/swagger-ui.html`.
+
+| Method and path | Access | Purpose |
+|---|---|---|
+| `POST /api/auth/register` | Open | Register and get a token |
+| `POST /api/auth/login` | Open | Log in and get a token |
+| `GET /movie/get-all` | Open | List movies, with paging and filters |
+| `GET /movie/{id}` | Open | Get one movie |
+| `GET /movie/{id}/reviews?page=1` | Open | Reviews from TMDB |
+| `GET /movie/{id}/cast` | Open | Cast from TMDB |
+| `GET /movie/popular?page=1` | Open | Popular movies from TMDB |
+| `GET /movie/top_rated?page=1` | Open | Top-rated movies from TMDB |
+| `GET /movie/upcoming?page=1` | Open | Upcoming movies from TMDB |
+| `POST /movie/add` | Login | Add a movie |
+| `PUT /movie/edit/{id}` | Login | Edit a movie |
+| `DELETE /movie/delete/{id}` | Login | Delete a movie |
+| `GET /genre/get-all` | Login | List genres |
+| `POST /genre/add` | Login | Add a genre |
+| `PUT /genre/edit/{id}` | Login | Edit a genre |
+| `DELETE /genre/delete/{id}` | Login | Delete a genre |
+| `GET /watchlist/get-all` | Login | Get your watchlist |
+| `POST /watchlist/{movieId}` | Login | Add a movie to your watchlist |
+| `DELETE /watchlist/{movieId}` | Login | Remove a movie from your watchlist |
+| `GET /users/{id}` | Login | Get a user |
+| `PATCH /users/change-password` | Login | Change your password |
+| `DELETE /users/delete` | Login | Delete your own account |
+| `GET /users/admin/get-all` | Login | List all users |
+| `DELETE /users/admin/delete/{userId}` | Login | Delete a user |
+| `/subscriptions` | Open | Subscribe, unsubscribe and list email subscriptions |
+
+## Known limits
+
+- New users get the `USER` role, but endpoints do not check roles yet. Any logged-in user can add, edit and delete movies and genres, and can call the `/users/admin` endpoints.
+- The only automated test checks that the application starts.

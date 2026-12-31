@@ -39,11 +39,11 @@ spring:
 
 tmdb:
   url: https://api.themoviedb.org/3
-  api-key: eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJkMzVmYWNmZWFmZmJkNmQ1ZTdiNjkwYmU4ZGJjZmE1MCIsIm5iZiI6MTc1NTQ5Nzk1Mi4wMDcsInN1YiI6IjY4YTJjNWRmOTZhZGJmYWU1NTYzMjllNyIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.nl4vcqQGw3KiU-3rAgIccCof_FNxpc4jMEZShWWEPIQ
+  api-key: ${TMDB_API_KEY:}
   default-language: en-US
 
 application:
   security:
     jwt:
-      secret-key: ZDM1ZmFjZmVhZmZiZDZkNWU3YjY5MGJlOGRiY2ZhNTA=
+      secret-key: ${JWT_SECRET_KEY}
       expiration: 86400000 #for 1 day
